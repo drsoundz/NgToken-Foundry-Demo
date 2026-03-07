@@ -4,6 +4,7 @@ pragma solidity ^0.8.16;
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
+import {IReserveManager} from "./interfaces/IReserveManager.sol";
 
 /**
  * @title NgToken - Nigerian Naira Stablecoin
@@ -27,6 +28,7 @@ contract NgToken is ERC20, AccessControl, Pausable {
     event TokensMinted(address indexed to, uint256 amount, uint256 timestamp);
     event TokensBurned(address indexed from, uint256 amount, uint256 timestamp);
     event ReserveManagerUpdated(address indexed oldManager, address indexed newManager);
+    event TokensMintedWithReserveRatio(address indexed to, uint256 amount, uint256 reserveRatio, uint256 timestamp);
 
     /*//////////////////////////////////////////////////////////////
                             STATE VARIABLES
@@ -74,8 +76,18 @@ contract NgToken is ERC20, AccessControl, Pausable {
     function mint(address to, uint256 amount) external onlyRole(MINTER_ROLE) whenNotPaused{
         require(to != address(0));
         require(amount > 0);
+        if (reserveManager != address(0)){
+            (bool allowed, string memory reason) = IReserveManager(reserveManager).canMint(amount);
+            require(allowed, string(abi.encodePacked("Minting not allowed: ", reason)));
+        }
+            
         _mint(to, amount);
-        emit TokensMinted(to, amount, block.timestamp);
+
+        uint256 reserveRatio = 0;
+        if (reserveManager != address(0)){
+            reserveRatio = IReserveManager(reserveManager).getReserveRatio();
+        }
+        emit TokensMintedWithReserveRatio(to, amount, reserveRatio, block.timestamp);
     }
 
     function burn(uint256 amount) external whenNotPaused{
@@ -132,5 +144,38 @@ contract NgToken is ERC20, AccessControl, Pausable {
      */
     function unpause() external onlyRole(PAUSER_ROLE) {
         _unpause();
+    }
+    /*//////////////////////////////////////////////////////////////
+                            GETTER FUNCTION
+    //////////////////////////////////////////////////////////////*/
+    /**
+     * @notice checks how much can be minted 
+     * @return maxMintable The maximum amount of Naira tokens that can be minted based on current reserves
+     */
+    function getMaxMintableAmount() external view returns (uint256 maxMintable) {
+        if (reserveManager == address(0)) {
+            return type(uint256).max; // No reserve manager means no limit
+        }
+        IReserveManager manager = IReserveManager(reserveManager);
+        uint256 reserve = manager.getTotalReserve();
+        uint256 minRatio = manager.getMinimumReserveRatio();
+        uint256 currentSupply = totalSupply();
+
+        uint256 maxSupply = (reserve * 10000) / minRatio; // Calculate max supply based on minimum reserve ratio
+
+        if (currentSupply >= maxSupply) {
+            return 0;
+        }
+
+        maxMintable = maxSupply - currentSupply;
+        return maxMintable;
+    }
+
+    function getReserveRatio() external view returns (uint256 reserveRatio) {
+        if (reserveManager == address(0)) {
+            return 0; // No reserve manager means no ratio
+        }
+        IReserveManager manager = IReserveManager(reserveManager);
+        return manager.getReserveRatio();
     }
 }

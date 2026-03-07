@@ -167,6 +167,31 @@ forge script script/Interact.s.sol --sig "testReserveRatio()" --rpc-url $SEPOLIA
 
 **Goal**: Simulate bank deposit/withdrawal flow
 
+TRADITIONAL BANKING          BLOCKCHAIN
+     (NGN)                     (NGT)
+
+┌─────────────┐           ┌──────────────┐
+│ User's Bank │           │ User's Wallet│
+│  Account    │           │  (MetaMask)  │
+└──────┬──────┘           └──────▲───────┘
+       │                         │
+       │ 1. Send NGN             │ 4. Receive NGT
+       │ w/ reference            │
+       ▼                         │
+┌─────────────┐           ┌──────┴───────┐
+│ NgToken     │◄─────────►│ BankBridge   │
+│ Bank Account│  3. Verify│   Contract   │
+│ (FirstBank) │   balance │              │
+└─────────────┘           └──────▲───────┘
+       ▲                         │
+       │                         │
+       │ 2. Check deposits       │
+       │                         │
+┌──────┴──────┐           ┌──────┴───────┐
+│  Paystack   │           │   Oracle     │
+│     API     │           │   Service    │
+└─────────────┘           └──────────────┘
+
 **What You'll See**:
 - Mock deposit: User "deposits" NGN → receives NGT
 - Mock withdrawal: User burns NGT → simulated bank transfer

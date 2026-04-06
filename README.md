@@ -402,4 +402,16 @@ NgToken is experimental software. Use at your own risk. Always verify reserve at
 
 ---
 
+# NgToken Bridge: Multi-Stablecoin Integration
+ 
+**Swap USDC, USDT, DAI, and other stablecoins for NgToken (and vice versa)**
+ 
+## 🎯 What This Adds
+ 
+Convert between NgToken and popular stablecoins:
+- **USDC** ↔ **NGT**
+- **USDT** ↔ **NGT**  
+- **DAI** ↔ **NGT**
+- Any ERC20 ↔ NGT
+
 **Built with ❤️ for Nigeria's crypto community**
